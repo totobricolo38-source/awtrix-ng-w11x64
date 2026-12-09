@@ -1,0 +1,38 @@
+name: Build Windows EXE
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-nodejs
+            mingw-w64-ucrt-x86_64-openssl
+            mingw-w64-ucrt-x86_64-libjpeg-turbo
+            python
+            python-pip
+      - name: Install PlatformIO deps
+        run: |
+          pip install --break-system-packages platformio
+          pio pkg install -e native
+      - name: Build awtrix-linux
+        run: |
+          cmake -S . -B build/host -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/host --target awtrix-linux
+      - name: Upload EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: awtrix-ng-windows
+          path: build/host/awtrix-linux*
